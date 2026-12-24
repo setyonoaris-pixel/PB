@@ -6,6 +6,10 @@ class ClassicEngine implements ScoringEngineInterface
 {
     public const TARGET_POINTS = 15;
 
+    public const SETTING_13_TARGET = 18;
+
+    public const SETTING_14_TARGET = 17;
+
     public const INTERVAL_THRESHOLD = 8;
 
     public function systemName(): string
@@ -28,6 +32,7 @@ class ClassicEngine implements ScoringEngineInterface
         int $scoreB,
         string $serverSide,
         string $rallyWinnerSide,
+        ?int $target = null,
     ): array {
         $serverRetained = $rallyWinnerSide === $serverSide;
         $pointAwarded = $serverRetained;
@@ -40,7 +45,7 @@ class ClassicEngine implements ScoringEngineInterface
             }
         }
 
-        $winnerSide = $this->winnerSide($scoreA, $scoreB);
+        $winnerSide = $this->winnerSide($scoreA, $scoreB, $target);
 
         return [
             'score_a' => $scoreA,
@@ -53,30 +58,34 @@ class ClassicEngine implements ScoringEngineInterface
         ];
     }
 
-    public function winnerSide(int $scoreA, int $scoreB): ?string
+    public function winnerSide(int $scoreA, int $scoreB, ?int $target = null): ?string
     {
-        if ($scoreA >= self::TARGET_POINTS) {
+        $targetPoints = $target ?? self::TARGET_POINTS;
+
+        if ($scoreA >= $targetPoints) {
             return 'A';
         }
 
-        if ($scoreB >= self::TARGET_POINTS) {
+        if ($scoreB >= $targetPoints) {
             return 'B';
         }
 
         return null;
     }
 
-    public function gamePointSide(int $scoreA, int $scoreB, string $serverSide): ?string
+    public function gamePointSide(int $scoreA, int $scoreB, string $serverSide, ?int $target = null): ?string
     {
-        if ($this->winnerSide($scoreA, $scoreB) !== null) {
+        if ($this->winnerSide($scoreA, $scoreB, $target) !== null) {
             return null;
         }
 
-        if ($serverSide === 'A' && $scoreA === self::TARGET_POINTS - 1) {
+        $targetPoints = $target ?? self::TARGET_POINTS;
+
+        if ($serverSide === 'A' && $scoreA === $targetPoints - 1) {
             return 'A';
         }
 
-        if ($serverSide === 'B' && $scoreB === self::TARGET_POINTS - 1) {
+        if ($serverSide === 'B' && $scoreB === $targetPoints - 1) {
             return 'B';
         }
 

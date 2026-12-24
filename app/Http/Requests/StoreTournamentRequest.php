@@ -13,10 +13,21 @@ class StoreTournamentRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $isDouble = $this->input('match_type') === 'double';
+
         $participants = array_values(array_filter(
             (array) $this->input('participants', []),
             fn ($item) => is_array($item) && filled($item['player_one'] ?? null)
         ));
+
+        if (! $isDouble) {
+            $participants = array_map(function (array $item): array {
+                $item['name'] = null;
+                $item['player_two'] = null;
+
+                return $item;
+            }, $participants);
+        }
 
         $this->merge([
             'participants' => $participants,

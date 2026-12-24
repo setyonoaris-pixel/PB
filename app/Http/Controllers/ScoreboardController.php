@@ -60,6 +60,30 @@ class ScoreboardController extends Controller
         return redirect()->route('scoreboard.show', $updatedMatch);
     }
 
+    public function decideSetting(Request $request, BadmintonMatch $match): JsonResponse|RedirectResponse
+    {
+        $request->validate([
+            'enable' => 'required|boolean',
+        ]);
+
+        try {
+            $updatedMatch = $this->matchService->decideSetting($match, (bool) $request->input('enable'));
+            $state = $this->matchService->buildScoreboardState($updatedMatch);
+
+            if ($request->wantsJson()) {
+                return response()->json($state);
+            }
+
+            return redirect()->route('scoreboard.show', $updatedMatch);
+        } catch (DomainException $e) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
+            return back()->withErrors(['match' => $e->getMessage()]);
+        }
+    }
+
     public function swapSides(Request $request, BadmintonMatch $match): JsonResponse|RedirectResponse
     {
         $updatedMatch = $this->matchService->acknowledgeSideSwap($match);
@@ -70,5 +94,29 @@ class ScoreboardController extends Controller
         }
 
         return redirect()->route('scoreboard.show', $updatedMatch);
+    }
+
+    public function setServer(Request $request, BadmintonMatch $match): JsonResponse|RedirectResponse
+    {
+        $request->validate([
+            'player_id' => 'required|integer|exists:players,id',
+        ]);
+
+        try {
+            $updatedMatch = $this->matchService->setServerPlayer($match, $request->player_id);
+            $state = $this->matchService->buildScoreboardState($updatedMatch);
+
+            if ($request->wantsJson()) {
+                return response()->json($state);
+            }
+
+            return redirect()->route('scoreboard.show', $updatedMatch);
+        } catch (DomainException $e) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
+            return back()->withErrors(['match' => $e->getMessage()]);
+        }
     }
 }

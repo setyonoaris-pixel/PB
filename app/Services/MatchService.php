@@ -90,6 +90,10 @@ class MatchService
                 throw new DomainException('Game saat ini sudah selesai. Lanjutkan ke game berikutnya.');
             }
 
+            if ($game->setting_pending_at !== null) {
+                throw new DomainException('Keputusan setting belum diambil untuk skor '.$game->setting_pending_at.'-'.$game->setting_pending_at.'.');
+            }
+
             $engine = $this->engineFor($lockedMatch);
             $teamA = $lockedMatch->teamA();
             $teamB = $lockedMatch->teamB();
@@ -100,7 +104,8 @@ class MatchService
             );
 
             $serverScoreBefore = $game->scoreForSide($currentServerSide);
-            $serviceSideBefore = $this->serverResolver->resolveServiceSide($serverScoreBefore);
+            $serviceSideBefore = $this->serverResolver->courtSideForPlayer($game, $currentServerSide, (int) $game->current_server_player_id)
+                ?? $this->serverResolver->resolveServiceSide($serverScoreBefore);
             $receiverPlayer = $this->serverResolver->resolveCurrentReceiver($lockedMatch, $game);
 
             $scoreABefore = $game->score_a;
@@ -110,23 +115,44 @@ class MatchService
             $prevALeft = $game->team_a_left_player_id;
             $prevBRight = $game->team_b_right_player_id;
             $prevBLeft = $game->team_b_left_player_id;
+            $prevTeamALastServer = $game->team_a_last_server_player_id;
+            $prevTeamBLastServer = $game->team_b_last_server_player_id;
+            $prevServiceChances = (int) $game->service_chances_remaining;
+            $prevSettingTarget = $game->setting_target;
+            $prevSettingPendingAt = $game->setting_pending_at;
+            $prevSettingPendingSide = $game->setting_pending_side;
+            $prevSettingDecided13 = (bool) $game->setting_decided_13;
+            $prevSettingDecided14 = (bool) $game->setting_decided_14;
+
+            $effectiveTarget = $game->setting_target ?? $engine->targetPoints();
 
             $result = $engine->applyRally(
                 $scoreABefore,
                 $scoreBBefore,
                 $currentServerSide,
                 $rallyWinnerSide,
+                $effectiveTarget,
             );
 
-            $nextPositions = $this->serverResolver->resolveAfterRally(
-                $lockedMatch,
-                $game,
-                $currentServerSide,
-                $result['next_server_side'],
-                $result['server_retained'],
-                $result['score_a'],
-                $result['score_b'],
-            );
+            if ($lockedMatch->system === 'classic' && $lockedMatch->isDouble()) {
+                $nextPositions = $this->serverResolver->resolveAfterRallyClassicDoubles(
+                    $lockedMatch,
+                    $game,
+                    $currentServerSide,
+                    $result['server_retained'],
+                    $prevServiceChances,
+                );
+            } else {
+                $nextPositions = $this->serverResolver->resolveAfterRally(
+                    $lockedMatch,
+                    $game,
+                    $currentServerSide,
+                    $result['next_server_side'],
+                    $result['server_retained'],
+                    $result['score_a'],
+                    $result['score_b'],
+                );
+            }
 
             $rallyWinnerTeam = $rallyWinnerSide === 'A' ? $teamA : $teamB;
             $gameWinnerTeamId = match ($result['winner_side']) {
@@ -154,7 +180,33 @@ class MatchService
                 'prev_team_a_left_player_id' => $prevALeft,
                 'prev_team_b_right_player_id' => $prevBRight,
                 'prev_team_b_left_player_id' => $prevBLeft,
+                'prev_team_a_last_server_player_id' => $prevTeamALastServer,
+                'prev_team_b_last_server_player_id' => $prevTeamBLastServer,
+                'prev_service_chances_remaining' => $prevServiceChances,
+                'prev_setting_target' => $prevSettingTarget,
+                'prev_setting_pending_at' => $prevSettingPendingAt,
+                'prev_setting_pending_side' => $prevSettingPendingSide,
+                'prev_setting_decided_13' => $prevSettingDecided13,
+                'prev_setting_decided_14' => $prevSettingDecided14,
             ]);
+
+            $settingFields = [
+                'setting_target' => $game->setting_target,
+                'setting_pending_at' => $game->setting_pending_at,
+                'setting_pending_side' => $game->setting_pending_side,
+                'setting_decided_13' => (bool) $game->setting_decided_13,
+                'setting_decided_14' => (bool) $game->setting_decided_14,
+            ];
+
+            if ($lockedMatch->system === 'classic' && ! $result['is_finished']) {
+                $settingFields = $this->evaluateSetting(
+                    $scoreABefore,
+                    $scoreBBefore,
+                    $result['score_a'],
+                    $result['score_b'],
+                    $settingFields,
+                );
+            }
 
             $game->update([
                 'score_a' => $result['score_a'],
@@ -166,6 +218,14 @@ class MatchService
                 'team_a_left_player_id' => $nextPositions['team_a_left_player_id'],
                 'team_b_right_player_id' => $nextPositions['team_b_right_player_id'],
                 'team_b_left_player_id' => $nextPositions['team_b_left_player_id'],
+                'team_a_last_server_player_id' => $nextPositions['team_a_last_server_player_id'],
+                'team_b_last_server_player_id' => $nextPositions['team_b_last_server_player_id'],
+                'service_chances_remaining' => $nextPositions['service_chances_remaining'] ?? $game->service_chances_remaining,
+                'setting_target' => $settingFields['setting_target'],
+                'setting_pending_at' => $settingFields['setting_pending_at'],
+                'setting_pending_side' => $settingFields['setting_pending_side'],
+                'setting_decided_13' => $settingFields['setting_decided_13'],
+                'setting_decided_14' => $settingFields['setting_decided_14'],
             ]);
 
             if ($result['is_finished']) {
@@ -184,6 +244,75 @@ class MatchService
                     }
                 }
             }
+
+            return $lockedMatch->fresh(['teams.players', 'games.rallies', 'winnerTeam']);
+        });
+    }
+
+    /**
+     * Apply the classic 13-13 / 14-14 setting rule after a rally.
+     *
+     * @param  array{setting_target: ?int, setting_pending_at: ?int, setting_pending_side: ?string, setting_decided_13: bool, setting_decided_14: bool}  $fields
+     * @return array{setting_target: ?int, setting_pending_at: ?int, setting_pending_side: ?string, setting_decided_13: bool, setting_decided_14: bool}
+     */
+    private function evaluateSetting(int $scoreABefore, int $scoreBBefore, int $scoreAAfter, int $scoreBAfter, array $fields): array
+    {
+        if ($scoreAAfter === 13 && $scoreBAfter === 13 && ! $fields['setting_decided_13'] && $fields['setting_pending_at'] === null) {
+            $fields['setting_pending_at'] = 13;
+            $fields['setting_pending_side'] = $scoreABefore === 13 ? 'A' : 'B';
+        }
+
+        if (
+            $scoreAAfter === 14
+            && $scoreBAfter === 14
+            && $fields['setting_target'] === null
+            && ! $fields['setting_decided_14']
+            && $fields['setting_pending_at'] === null
+        ) {
+            $fields['setting_pending_at'] = 14;
+            $fields['setting_pending_side'] = $scoreABefore === 14 ? 'A' : 'B';
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Record the setting decision (accept or decline) for the active classic game.
+     */
+    public function decideSetting(BadmintonMatch $match, bool $enableSetting): BadmintonMatch
+    {
+        return DB::transaction(function () use ($match, $enableSetting) {
+            /** @var BadmintonMatch $lockedMatch */
+            $lockedMatch = BadmintonMatch::with(['teams.players', 'games'])
+                ->lockForUpdate()
+                ->findOrFail($match->id);
+
+            $game = $lockedMatch->activeGame();
+            if (! $game || $game->is_finished) {
+                throw new DomainException('Game aktif tidak ditemukan atau sudah selesai.');
+            }
+
+            if ($game->setting_pending_at === null) {
+                throw new DomainException('Tidak ada keputusan setting yang tertunda.');
+            }
+
+            $at = (int) $game->setting_pending_at;
+
+            if ($enableSetting) {
+                $game->setting_target = $at === 13
+                    ? ClassicEngine::SETTING_13_TARGET
+                    : ClassicEngine::SETTING_14_TARGET;
+            }
+
+            if ($at === 13) {
+                $game->setting_decided_13 = true;
+            } else {
+                $game->setting_decided_14 = true;
+            }
+
+            $game->setting_pending_at = null;
+            $game->setting_pending_side = null;
+            $game->save();
 
             return $lockedMatch->fresh(['teams.players', 'games.rallies', 'winnerTeam']);
         });
@@ -280,6 +409,14 @@ class MatchService
                 'team_a_left_player_id' => $lastRally->prev_team_a_left_player_id,
                 'team_b_right_player_id' => $lastRally->prev_team_b_right_player_id,
                 'team_b_left_player_id' => $lastRally->prev_team_b_left_player_id,
+                'team_a_last_server_player_id' => $lastRally->prev_team_a_last_server_player_id,
+                'team_b_last_server_player_id' => $lastRally->prev_team_b_last_server_player_id,
+                'service_chances_remaining' => $lastRally->prev_service_chances_remaining ?? $game->service_chances_remaining,
+                'setting_target' => $lastRally->prev_setting_target,
+                'setting_pending_at' => $lastRally->prev_setting_pending_at,
+                'setting_pending_side' => $lastRally->prev_setting_pending_side,
+                'setting_decided_13' => $lastRally->prev_setting_decided_13 ?? false,
+                'setting_decided_14' => $lastRally->prev_setting_decided_14 ?? false,
                 'sides_swapped_at_interval' => $maxRestoredScore >= $intervalThreshold
                     ? $game->sides_swapped_at_interval
                     : false,
@@ -354,6 +491,35 @@ class MatchService
     }
 
     /**
+     * Set a specific player as the current server for the active game.
+     */
+    public function setServerPlayer(BadmintonMatch $match, int $playerId): BadmintonMatch
+    {
+        return DB::transaction(function () use ($match, $playerId) {
+            /** @var BadmintonMatch $lockedMatch */
+            $lockedMatch = BadmintonMatch::with(['teams.players', 'games'])
+                ->lockForUpdate()
+                ->findOrFail($match->id);
+
+            $game = $lockedMatch->activeGame();
+            if (! $game || $game->is_finished) {
+                throw new DomainException('Game aktif tidak ditemukan atau sudah selesai.');
+            }
+
+            $player = $lockedMatch->teamA->players->merge($lockedMatch->teamB->players)
+                ->first(fn ($p) => $p->id === $playerId);
+
+            if (! $player) {
+                throw new DomainException('Pemain tidak ditemukan dalam pertandingan ini.');
+            }
+
+            $game->update(['current_server_player_id' => $playerId]);
+
+            return $lockedMatch->fresh(['teams.players', 'games.rallies', 'winnerTeam']);
+        });
+    }
+
+    /**
      * Build a structured state payload for Blade & JSON API responses.
      */
     public function buildScoreboardState(BadmintonMatch $match): array
@@ -382,11 +548,13 @@ class MatchService
 
             if ($serverPlayer) {
                 $serverTeamSide = $this->serverResolver->teamSideForPlayer($match, $serverPlayer->id);
-                $serviceSide = $this->serverResolver->resolveServiceSide($activeGame->scoreForSide($serverTeamSide));
+                $serviceSide = $this->serverResolver->courtSideForPlayer($activeGame, $serverTeamSide, $serverPlayer->id)
+                    ?? $this->serverResolver->resolveServiceSide($activeGame->scoreForSide($serverTeamSide));
                 $receiverPlayer = $this->serverResolver->resolveCurrentReceiver($match, $activeGame);
             }
 
-            $gamePointSide = $engine->gamePointSide($activeGame->score_a, $activeGame->score_b, $serverTeamSide);
+            $effectiveTarget = $activeGame->setting_target ?? $engine->targetPoints();
+            $gamePointSide = $engine->gamePointSide($activeGame->score_a, $activeGame->score_b, $serverTeamSide, $effectiveTarget);
             if ($gamePointSide === 'A' && $winsA === 1) {
                 $isMatchPoint = true;
             } elseif ($gamePointSide === 'B' && $winsB === 1) {
@@ -477,6 +645,10 @@ class MatchService
                     ? $teamA->displayName()
                     : ($activeGame->winner_team_id === $teamB->id ? $teamB->displayName() : null),
                 'sides_swapped_at_interval' => $activeGame->sides_swapped_at_interval,
+                'service_chances_remaining' => (int) $activeGame->service_chances_remaining,
+                'setting_target' => $activeGame->setting_target,
+                'setting_pending_at' => $activeGame->setting_pending_at,
+                'setting_pending_side' => $activeGame->setting_pending_side,
                 'court_positions' => [
                     'A_right' => $allPlayersById->get($activeGame->team_a_right_player_id)?->name,
                     'A_left' => $allPlayersById->get($activeGame->team_a_left_player_id)?->name,
@@ -501,6 +673,9 @@ class MatchService
             'indicators' => [
                 'game_point_side' => $gamePointSide,
                 'is_match_point' => $isMatchPoint,
+                'should_prompt_setting' => $activeGame?->setting_pending_at !== null,
+                'setting_pending_at' => $activeGame?->setting_pending_at,
+                'setting_pending_side' => $activeGame?->setting_pending_side,
                 'should_prompt_side_swap' => $shouldPromptSideSwap,
                 'court_sides_swapped' => $courtSidesSwapped,
                 'can_undo' => $totalRalliesInMatch > 0,
@@ -574,7 +749,15 @@ class MatchService
             'team_a_left_player_id' => $teamAPlayers[1]->id ?? null,
             'team_b_right_player_id' => $teamBPlayers[0]->id,
             'team_b_left_player_id' => $teamBPlayers[1]->id ?? null,
+            'team_a_last_server_player_id' => null,
+            'team_b_last_server_player_id' => null,
             'sides_swapped_at_interval' => false,
+            'service_chances_remaining' => $match->system === 'classic' && $match->isDouble() ? 1 : 0,
+            'setting_target' => null,
+            'setting_pending_at' => null,
+            'setting_pending_side' => null,
+            'setting_decided_13' => false,
+            'setting_decided_14' => false,
         ]);
     }
 }

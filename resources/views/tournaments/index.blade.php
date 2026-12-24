@@ -164,8 +164,10 @@
                                         Hapus
                                     </button>
                                 </div>
-                                <div class="grid gap-2 sm:grid-cols-3">
+                                <div class="grid gap-2" :class="matchType === 'double' ? 'sm:grid-cols-3' : 'sm:grid-cols-1'">
                                     <input type="text"
+                                           x-show="matchType === 'double'"
+                                           :disabled="matchType !== 'double'"
                                            :name="`participants[${idx}][name]`"
                                            x-model="p.name"
                                            placeholder="Nama Tim (opsional)"
@@ -174,7 +176,7 @@
                                            :name="`participants[${idx}][player_one]`"
                                            x-model="p.player_one"
                                            required
-                                           placeholder="Nama Pemain 1 *"
+                                           :placeholder="matchType === 'double' ? 'Nama Pemain 1 *' : 'Nama Pemain *'"
                                            class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none">
                                     <input type="text"
                                            x-show="matchType === 'double'"

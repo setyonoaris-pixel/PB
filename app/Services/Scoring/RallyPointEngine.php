@@ -30,6 +30,7 @@ class RallyPointEngine implements ScoringEngineInterface
         int $scoreB,
         string $serverSide,
         string $rallyWinnerSide,
+        ?int $target = null,
     ): array {
         if ($rallyWinnerSide === 'A') {
             $scoreA++;
@@ -37,7 +38,7 @@ class RallyPointEngine implements ScoringEngineInterface
             $scoreB++;
         }
 
-        $winnerSide = $this->winnerSide($scoreA, $scoreB);
+        $winnerSide = $this->winnerSide($scoreA, $scoreB, $target);
 
         return [
             'score_a' => $scoreA,
@@ -50,7 +51,7 @@ class RallyPointEngine implements ScoringEngineInterface
         ];
     }
 
-    public function winnerSide(int $scoreA, int $scoreB): ?string
+    public function winnerSide(int $scoreA, int $scoreB, ?int $target = null): ?string
     {
         if ($scoreA >= self::MAX_POINTS) {
             return 'A';
@@ -71,14 +72,14 @@ class RallyPointEngine implements ScoringEngineInterface
         return null;
     }
 
-    public function gamePointSide(int $scoreA, int $scoreB, string $serverSide): ?string
+    public function gamePointSide(int $scoreA, int $scoreB, string $serverSide, ?int $target = null): ?string
     {
-        if ($this->winnerSide($scoreA, $scoreB) !== null) {
+        if ($this->winnerSide($scoreA, $scoreB, $target) !== null) {
             return null;
         }
 
-        $aWinsNext = $this->winnerSide($scoreA + 1, $scoreB) === 'A';
-        $bWinsNext = $this->winnerSide($scoreA, $scoreB + 1) === 'B';
+        $aWinsNext = $this->winnerSide($scoreA + 1, $scoreB, $target) === 'A';
+        $bWinsNext = $this->winnerSide($scoreA, $scoreB + 1, $target) === 'B';
 
         if ($aWinsNext && ! $bWinsNext) {
             return 'A';

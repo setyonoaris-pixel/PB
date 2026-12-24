@@ -13,12 +13,17 @@ class StoreMatchRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $expectedCount = $this->input('match_type') === 'double' ? 2 : 1;
+        $isDouble = $this->input('match_type') === 'double';
+        $expectedCount = $isDouble ? 2 : 1;
 
         $this->merge([
+            'team_a_name' => $isDouble ? $this->input('team_a_name') : null,
+            'team_b_name' => $isDouble ? $this->input('team_b_name') : null,
             'team_a_players' => array_slice((array) $this->input('team_a_players', []), 0, $expectedCount),
             'team_b_players' => array_slice((array) $this->input('team_b_players', []), 0, $expectedCount),
             'first_server_side' => $this->input('first_server_side', 'A'),
+            'first_server_player_a' => $isDouble ? $this->input('first_server_player_a', 0) : null,
+            'first_server_player_b' => $isDouble ? $this->input('first_server_player_b', 0) : null,
         ]);
     }
 

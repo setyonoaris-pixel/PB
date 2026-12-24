@@ -24,4 +24,6 @@ Route::prefix('/matches/{match}')->group(function () {
     Route::post('/next-game', [ScoreboardController::class, 'nextGame'])->name('scoreboard.next-game');
     Route::post('/reset', [ScoreboardController::class, 'reset'])->name('scoreboard.reset');
     Route::post('/swap-sides', [ScoreboardController::class, 'swapSides'])->name('scoreboard.swap-sides');
+    Route::post('/setting', [ScoreboardController::class, 'decideSetting'])->name('scoreboard.setting');
+    Route::post('/set-server', [ScoreboardController::class, 'setServer'])->name('scoreboard.set-server');
 });

@@ -26,6 +26,14 @@ class Rally extends Model
         'prev_team_a_left_player_id',
         'prev_team_b_right_player_id',
         'prev_team_b_left_player_id',
+        'prev_team_a_last_server_player_id',
+        'prev_team_b_last_server_player_id',
+        'prev_service_chances_remaining',
+        'prev_setting_target',
+        'prev_setting_pending_at',
+        'prev_setting_pending_side',
+        'prev_setting_decided_13',
+        'prev_setting_decided_14',
     ];
 
     protected function casts(): array
@@ -37,6 +45,11 @@ class Rally extends Model
             'score_b_before' => 'integer',
             'score_a_after' => 'integer',
             'score_b_after' => 'integer',
+            'prev_service_chances_remaining' => 'integer',
+            'prev_setting_target' => 'integer',
+            'prev_setting_pending_at' => 'integer',
+            'prev_setting_decided_13' => 'boolean',
+            'prev_setting_decided_14' => 'boolean',
             'created_at' => 'datetime',
         ];
     }

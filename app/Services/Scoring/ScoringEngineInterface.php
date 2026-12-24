@@ -15,6 +15,7 @@ interface ScoringEngineInterface
      *
      * @param  'A'|'B'  $serverSide
      * @param  'A'|'B'  $rallyWinnerSide
+     * @param  int|null  $target  Effective game target (e.g. classic setting 17/18).
      * @return array{
      *     score_a: int,
      *     score_b: int,
@@ -30,6 +31,7 @@ interface ScoringEngineInterface
         int $scoreB,
         string $serverSide,
         string $rallyWinnerSide,
+        ?int $target = null,
     ): array;
 
     /**
@@ -37,7 +39,7 @@ interface ScoringEngineInterface
      *
      * @return 'A'|'B'|null
      */
-    public function winnerSide(int $scoreA, int $scoreB): ?string;
+    public function winnerSide(int $scoreA, int $scoreB, ?int $target = null): ?string;
 
     /**
      * Return which side is currently on game point, or null if neither is.
@@ -45,5 +47,5 @@ interface ScoringEngineInterface
      * @param  'A'|'B'  $serverSide
      * @return 'A'|'B'|null
      */
-    public function gamePointSide(int $scoreA, int $scoreB, string $serverSide): ?string;
+    public function gamePointSide(int $scoreA, int $scoreB, string $serverSide, ?int $target = null): ?string;
 }

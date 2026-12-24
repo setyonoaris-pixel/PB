@@ -9,6 +9,8 @@
         nextGameUrl: '{{ route('scoreboard.next-game', $match) }}',
         resetUrl: '{{ route('scoreboard.reset', $match) }}',
         swapSidesUrl: '{{ route('scoreboard.swap-sides', $match) }}',
+        settingUrl: '{{ route('scoreboard.setting', $match) }}',
+        setServerUrl: '{{ route('scoreboard.set-server', $match) }}',
         csrfToken: '{{ csrf_token() }}'
      })"
      class="space-y-5">
@@ -53,7 +55,7 @@
 
             <!-- Sound Toggle -->
             <button type="button"
-                    @click="soundEnabled = !soundEnabled"
+                    @click="toggleSound()"
                     :class="soundEnabled ? 'border-emerald-500/50 text-emerald-300' : 'border-slate-700 text-slate-400'"
                     class="rounded-lg border bg-slate-800/80 px-2.5 py-1 text-xs font-semibold transition">
                 <span x-text="soundEnabled ? 'Suara: ON' : 'Suara: OFF'"></span>
@@ -64,6 +66,39 @@
                     @click="manualFlip = !manualFlip"
                     class="rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:border-slate-500 transition">
                 Tukar Sisi Tampilan
+            </button>
+        </div>
+    </div>
+
+    <!-- Prompt Setting 13-13 / 14-14 (Sistem Lama) -->
+    <div x-show="state.indicators.should_prompt_setting" x-cloak
+         class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-fuchsia-400/50 bg-fuchsia-500/15 px-5 py-4">
+        <div>
+            <div class="text-sm font-bold text-fuchsia-300">
+                Setting <span x-text="state.active_game.setting_pending_at"></span>-<span x-text="state.active_game.setting_pending_at"></span>
+                â€” Tim <span x-text="state.active_game.setting_pending_side"></span> memilih
+            </div>
+            <p class="text-xs text-fuchsia-100/80">
+                <template x-if="state.active_game.setting_pending_at === 13">
+                    <span>Jika setting: game berlanjut hingga 18 poin. Jika tidak: 15 poin.</span>
+                </template>
+                <template x-if="state.active_game.setting_pending_at === 14">
+                    <span>Jika setting: game berlanjut hingga 17 poin. Jika tidak: 15 poin.</span>
+                </template>
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <button type="button"
+                    @click="decideSetting(true)"
+                    :disabled="loading"
+                    class="rounded-xl bg-fuchsia-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-fuchsia-300 transition">
+                Setting (Lanjut)
+            </button>
+            <button type="button"
+                    @click="decideSetting(false)"
+                    :disabled="loading"
+                    class="rounded-xl border border-slate-600 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-200 hover:border-slate-400 transition">
+                Tidak Setting
             </button>
         </div>
     </div>
@@ -87,8 +122,11 @@
         </button>
     </div>
 
-    <!-- Scoreboard Utama -->
-    <div class="grid gap-4 md:grid-cols-2">
+    <!-- Konten Scoreboard (Kiri: Skor & Kontrol, Kanan: Server Aktif, Posisi & Riwayat Rally) -->
+    <div class="grid gap-5 lg:grid-cols-12 lg:items-start">
+        <div class="space-y-5 lg:col-span-7">
+            <!-- Scoreboard Utama -->
+            <div class="grid gap-4 sm:grid-cols-2">
         <!-- Left Display Card -->
         <div class="rounded-2xl border p-6 transition"
              :class="leftTeam().side === state.server.team_side
@@ -118,8 +156,28 @@
             </div>
 
             <div class="my-4 flex items-center justify-center rounded-xl bg-slate-950/70 py-6">
-                <span class="font-mono text-7xl font-black tracking-tight tabular-nums text-white sm:text-8xl"
+                <span class="font-mono text-6xl font-black tracking-tight tabular-nums text-white sm:text-7xl xl:text-8xl"
                       x-text="teamScore(leftTeam().side)"></span>
+            </div>
+            <!-- Pemain 1 & Pemain 2 bersebelahan di bawah skor kiri (Tim A) -->
+            <div class="mt-2 flex gap-2">
+                <button type="button"
+                        @click="setServer(state.teams.A.players[0]?.id)"
+                        :disabled="!state.teams.A.players[0]?.id || loading"
+                        :class="isServer('A', state.teams.A.players[0]?.id)
+                            ? 'flex-1 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold py-1.5 shadow-sm shadow-emerald-500/20'
+                            : 'flex-1 rounded-lg border border-slate-700 bg-slate-800/80 text-slate-400 text-xs font-semibold py-1.5 hover:border-slate-500 transition disabled:opacity-50'">
+                    <span x-text="state.teams.A.players[0]?.name ?? 'Pemain 1'"></span>
+                </button>
+                <button type="button"
+                        x-show="state.match.match_type === 'double'"
+                        @click="setServer(state.teams.A.players[1]?.id)"
+                        :disabled="!state.teams.A.players[1]?.id || loading"
+                        :class="isServer('A', state.teams.A.players[1]?.id)
+                            ? 'flex-1 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold py-1.5 shadow-sm shadow-emerald-500/20'
+                            : 'flex-1 rounded-lg border border-slate-700 bg-slate-800/80 text-slate-400 text-xs font-semibold py-1.5 hover:border-slate-500 transition disabled:opacity-50'">
+                    <span x-text="state.teams.A.players[1]?.name ?? 'Pemain 2'"></span>
+                </button>
             </div>
         </div>
 
@@ -151,8 +209,28 @@
             </div>
 
             <div class="my-4 flex items-center justify-center rounded-xl bg-slate-950/70 py-6">
-                <span class="font-mono text-7xl font-black tracking-tight tabular-nums text-white sm:text-8xl"
+                <span class="font-mono text-6xl font-black tracking-tight tabular-nums text-white sm:text-7xl xl:text-8xl"
                       x-text="teamScore(rightTeam().side)"></span>
+            </div>
+            <!-- Pemain 1 & Pemain 2 bersebelahan di bawah skor kanan (Tim B) -->
+            <div class="mt-2 flex gap-2">
+                <button type="button"
+                        @click="setServer(state.teams.B.players[0]?.id)"
+                        :disabled="!state.teams.B.players[0]?.id || loading"
+                        :class="isServer('B', state.teams.B.players[0]?.id)
+                            ? 'flex-1 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold py-1.5 shadow-sm shadow-emerald-500/20'
+                            : 'flex-1 rounded-lg border border-slate-700 bg-slate-800/80 text-slate-400 text-xs font-semibold py-1.5 hover:border-slate-500 transition disabled:opacity-50'">
+                    <span x-text="state.teams.B.players[0]?.name ?? 'Pemain 1'"></span>
+                </button>
+                <button type="button"
+                        x-show="state.match.match_type === 'double'"
+                        @click="setServer(state.teams.B.players[1]?.id)"
+                        :disabled="!state.teams.B.players[1]?.id || loading"
+                        :class="isServer('B', state.teams.B.players[1]?.id)
+                            ? 'flex-1 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold py-1.5 shadow-sm shadow-emerald-500/20'
+                            : 'flex-1 rounded-lg border border-slate-700 bg-slate-800/80 text-slate-400 text-xs font-semibold py-1.5 hover:border-slate-500 transition disabled:opacity-50'">
+                    <span x-text="state.teams.B.players[1]?.name ?? 'Pemain 2'"></span>
+                </button>
             </div>
         </div>
     </div>
@@ -197,7 +275,7 @@
             <div class="grid gap-3 sm:grid-cols-2">
                 <button type="button"
                         @click="submitRally(state.server.team_side)"
-                        :disabled="loading || state.active_game.is_finished || state.match.status === 'finished'"
+                        :disabled="loading || state.active_game.is_finished || state.match.status === 'finished' || state.indicators.should_prompt_setting"
                         class="flex flex-col items-center justify-center rounded-xl bg-emerald-500 px-6 py-5 text-slate-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40 active:scale-[0.99] transition">
                     <span class="text-lg font-black">SERVER MENANG (+1 POIN)</span>
                     <span class="mt-0.5 text-xs font-semibold opacity-80">
@@ -207,11 +285,19 @@
 
                 <button type="button"
                         @click="submitRally(state.receiver.team_side)"
-                        :disabled="loading || state.active_game.is_finished || state.match.status === 'finished'"
+                        :disabled="loading || state.active_game.is_finished || state.match.status === 'finished' || state.indicators.should_prompt_setting"
                         class="flex flex-col items-center justify-center rounded-xl bg-amber-400 px-6 py-5 text-slate-950 shadow-lg shadow-amber-400/20 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-40 active:scale-[0.99] transition">
-                    <span class="text-lg font-black">RECEIVER MENANG (PINDAH SERVIS)</span>
+                    <span class="text-lg font-black"
+                          x-text="(state.match.match_type === 'double' && state.active_game.service_chances_remaining > 1)
+                              ? 'RECEIVER MENANG (KESEMPATAN SERVIS KE-2)'
+                              : 'RECEIVER MENANG (PINDAH SERVIS)'"></span>
                     <span class="mt-0.5 text-xs font-semibold opacity-80">
-                        Servis pindah ke Tim <span x-text="state.receiver.team_side"></span> (tanpa poin)
+                        <template x-if="state.match.match_type === 'double' && state.active_game.service_chances_remaining > 1">
+                            <span>Pasangan Tim <span x-text="state.server.team_side"></span> lanjut servis (tanpa poin)</span>
+                        </template>
+                        <template x-if="!(state.match.match_type === 'double' && state.active_game.service_chances_remaining > 1)">
+                            <span>Servis pindah ke Tim <span x-text="state.receiver.team_side"></span> (tanpa poin)</span>
+                        </template>
                     </span>
                 </button>
             </div>
@@ -240,49 +326,54 @@
             </a>
         </div>
     </div>
-
-    <!-- Panel Server & Posisi -->
-    @include('scoreboard.partials.server-panel')
-
-    <!-- Footer: Riwayat Rally -->
-    <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-        <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-white">
-                Riwayat Rally (Game <span x-text="state.match.current_game"></span>)
-            </h3>
-            <span class="text-xs text-slate-400" x-text="state.rallies.length + ' rally'"></span>
         </div>
 
-        <div class="mt-3 max-h-64 overflow-y-auto pr-1">
-            <template x-if="state.rallies.length === 0">
-                <div class="rounded-xl border border-dashed border-slate-800 py-6 text-center text-xs text-slate-500">
-                    Belum ada rally tercatat di game ini.
-                </div>
-            </template>
+        <!-- Kolom Kanan: Panel Server Aktif sampai ke bawah -->
+        <div class="space-y-5 lg:col-span-5">
+            <!-- Panel Server & Posisi -->
+            @include('scoreboard.partials.server-panel')
 
-            <div class="space-y-1.5">
-                <template x-for="r in state.rallies" :key="r.id">
-                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-950/60 px-3 py-2 text-xs">
-                        <div class="flex items-center gap-2.5">
-                            <span class="font-mono font-bold text-slate-500" x-text="'#' + r.rally_number"></span>
-                            <span class="rounded px-1.5 py-0.5 text-[11px] font-bold"
-                                  :class="r.winner_side === 'A' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'"
-                                  x-text="'Tim ' + r.winner_side"></span>
-                            <span class="text-slate-300">
-                                Server: <strong class="text-white" x-text="r.server_name"></strong> (<span x-text="r.server_side_label"></span>)
-                            </span>
-                            <span x-show="!r.point_awarded"
-                                  class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
-                                Pindah Servis
-                            </span>
+            <!-- Riwayat Rally -->
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-white">
+                        Riwayat Rally (Game <span x-text="state.match.current_game"></span>)
+                    </h3>
+                    <span class="text-xs text-slate-400" x-text="state.rallies.length + ' rally'"></span>
+                </div>
+
+                <div class="mt-3 max-h-72 overflow-y-auto pr-1">
+                    <template x-if="state.rallies.length === 0">
+                        <div class="rounded-xl border border-dashed border-slate-800 py-6 text-center text-xs text-slate-500">
+                            Belum ada rally tercatat di game ini.
                         </div>
-                        <div class="flex items-center gap-3">
-                            <span class="font-mono text-sm font-bold text-white"
-                                  x-text="r.score_a_after + ' - ' + r.score_b_after"></span>
-                            <span class="text-[11px] text-slate-500" x-text="r.time"></span>
-                        </div>
+                    </template>
+
+                    <div class="space-y-1.5">
+                        <template x-for="r in state.rallies" :key="r.id">
+                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-950/60 px-3 py-2 text-xs">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono font-bold text-slate-500" x-text="'#' + r.rally_number"></span>
+                                    <span class="rounded px-1.5 py-0.5 text-[11px] font-bold"
+                                          :class="r.winner_side === 'A' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'"
+                                          x-text="'Tim ' + r.winner_side"></span>
+                                    <span class="text-slate-300">
+                                        Server: <strong class="text-white" x-text="r.server_name"></strong> (<span x-text="r.server_side_label"></span>)
+                                    </span>
+                                    <span x-show="!r.point_awarded"
+                                          class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                                        Pindah Servis
+                                    </span>
+                                </div>
+                                <div class="flex items-center gap-2.5">
+                                    <span class="font-mono text-sm font-bold text-white"
+                                          x-text="r.score_a_after + ' - ' + r.score_b_after"></span>
+                                    <span class="text-[11px] text-slate-500" x-text="r.time"></span>
+                                </div>
+                            </div>
+                        </template>
                     </div>
-                </template>
+                </div>
             </div>
         </div>
     </div>
@@ -367,8 +458,27 @@ function scoreboardApp(initialState, config) {
         state: initialState,
         loading: false,
         errorMessage: null,
-        soundEnabled: false,
+        soundEnabled: true,
         manualFlip: false,
+        indonesianVoice: null,
+
+        init() {
+            if ('speechSynthesis' in window) {
+                const loadVoices = () => {
+                    const voices = window.speechSynthesis.getVoices();
+                    this.indonesianVoice = voices.find(v => v.lang.toLowerCase().startsWith('id')) || null;
+                };
+                loadVoices();
+                window.speechSynthesis.onvoiceschanged = loadVoices;
+            }
+        },
+
+        toggleSound() {
+            this.soundEnabled = !this.soundEnabled;
+            if (!this.soundEnabled && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        },
 
         get isFlipped() {
             const autoFlip = Boolean(this.state.indicators.court_sides_swapped);
@@ -415,10 +525,13 @@ function scoreboardApp(initialState, config) {
             return 'bg-slate-900/60 text-slate-400';
         },
 
-        async postAction(url, body = {}) {
+        async postAction(url, body = {}, mode = 'beep') {
             if (this.loading) return;
             this.loading = true;
             this.errorMessage = null;
+
+            const prevScoreA = this.state.active_game?.score_a ?? 0;
+            const prevScoreB = this.state.active_game?.score_b ?? 0;
 
             try {
                 const response = await fetch(url, {
@@ -438,7 +551,13 @@ function scoreboardApp(initialState, config) {
                 }
 
                 this.state = data;
-                this.playBeepIfEnabled();
+                if (mode === 'rally') {
+                    this.announceScoreChange(prevScoreA, prevScoreB, data);
+                } else if (mode === 'next_game') {
+                    this.speakText(`Game ${data.match?.current_game ?? ''}. ${this.formatServeSpeech(data)}`);
+                } else {
+                    this.playBeepIfEnabled();
+                }
             } catch (e) {
                 this.errorMessage = 'Koneksi gagal. Silakan coba lagi.';
             } finally {
@@ -447,7 +566,7 @@ function scoreboardApp(initialState, config) {
         },
 
         submitRally(winnerSide) {
-            this.postAction(config.rallyUrl, { winner_side: winnerSide });
+            this.postAction(config.rallyUrl, { winner_side: winnerSide }, 'rally');
         },
 
         undoRally() {
@@ -455,11 +574,22 @@ function scoreboardApp(initialState, config) {
         },
 
         startNextGame() {
-            this.postAction(config.nextGameUrl);
+            this.postAction(config.nextGameUrl, {}, 'next_game');
         },
 
         acknowledgeSideSwap() {
             this.postAction(config.swapSidesUrl);
+        },
+        decideSetting(enable) {
+            this.postAction(config.settingUrl, { enable: enable });
+        },
+        setServer(playerId) {
+            this.postAction(config.setServerUrl, { player_id: playerId });
+        },
+
+        isServer(teamSide, playerId) {
+            return this.state.server?.team_side === teamSide
+                && this.state.server?.player_id === playerId;
         },
 
         confirmReset() {
@@ -470,6 +600,85 @@ function scoreboardApp(initialState, config) {
 
         resetMatch() {
             this.postAction(config.resetUrl);
+        },
+
+        angkaKeKata(n) {
+            const angka = Number(n);
+            const satuan = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+            if (angka === 0) return 'nol';
+            if (angka < 12) return satuan[angka];
+            if (angka < 20) return satuan[angka - 10] + ' belas';
+            if (angka < 100) {
+                const puluh = Math.floor(angka / 10);
+                const sisa = angka % 10;
+                return satuan[puluh] + ' puluh' + (sisa > 0 ? ' ' + satuan[sisa] : '');
+            }
+            return String(angka);
+        },
+
+        speakText(text) {
+            if (!this.soundEnabled) return;
+            if (!('speechSynthesis' in window)) {
+                this.playBeepIfEnabled();
+                return;
+            }
+
+            try {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'id-ID';
+                if (this.indonesianVoice) {
+                    utterance.voice = this.indonesianVoice;
+                }
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                window.speechSynthesis.speak(utterance);
+            } catch (_) {
+                this.playBeepIfEnabled();
+            }
+        },
+
+        formatServeSpeech(nextState) {
+            const serverName = nextState.server?.player_name || '-';
+            const receiverName = nextState.receiver?.player_name || '-';
+            const serverPos = nextState.server?.service_side === 'right' ? 'kanan' : 'kiri';
+            const receiverPos = nextState.receiver?.service_side === 'right' ? 'kanan' : 'kiri';
+
+            return `servis ${serverName} posisi ${serverPos}, penerima ${receiverName} posisi ${receiverPos}`;
+        },
+
+        announceScoreChange(prevScoreA, prevScoreB, nextState) {
+            if (!this.soundEnabled) return;
+
+            const nextScoreA = nextState.active_game?.score_a ?? prevScoreA;
+            const nextScoreB = nextState.active_game?.score_b ?? prevScoreB;
+
+            let scoringSide = null;
+            let newScore = null;
+
+            if (nextScoreA > prevScoreA) {
+                scoringSide = 'A';
+                newScore = nextScoreA;
+            } else if (nextScoreB > prevScoreB) {
+                scoringSide = 'B';
+                newScore = nextScoreB;
+            }
+
+            if (scoringSide !== null) {
+                let message = `tim ${scoringSide} poin ${this.angkaKeKata(newScore)}`;
+                if (nextState.match?.status === 'finished') {
+                    message += `, pertandingan dimenangkan tim ${scoringSide}`;
+                } else if (nextState.active_game?.is_finished) {
+                    message += `, game ${nextState.active_game.game_number} dimenangkan tim ${scoringSide}`;
+                } else {
+                    message += `. ${this.formatServeSpeech(nextState)}`;
+                }
+                this.speakText(message);
+                return;
+            }
+
+            // Classic system: receiver won rally without point (service change)
+            this.speakText(`pindah servis ke tim ${nextState.server?.team_side ?? ''}. ${this.formatServeSpeech(nextState)}`);
         },
 
         playBeepIfEnabled() {

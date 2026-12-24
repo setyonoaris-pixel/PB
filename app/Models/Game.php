@@ -20,7 +20,15 @@ class Game extends Model
         'team_a_left_player_id',
         'team_b_right_player_id',
         'team_b_left_player_id',
+        'team_a_last_server_player_id',
+        'team_b_last_server_player_id',
         'sides_swapped_at_interval',
+        'service_chances_remaining',
+        'setting_target',
+        'setting_pending_at',
+        'setting_pending_side',
+        'setting_decided_13',
+        'setting_decided_14',
     ];
 
     protected function casts(): array
@@ -31,6 +39,11 @@ class Game extends Model
             'score_b' => 'integer',
             'is_finished' => 'boolean',
             'sides_swapped_at_interval' => 'boolean',
+            'service_chances_remaining' => 'integer',
+            'setting_target' => 'integer',
+            'setting_pending_at' => 'integer',
+            'setting_decided_13' => 'boolean',
+            'setting_decided_14' => 'boolean',
         ];
     }
 

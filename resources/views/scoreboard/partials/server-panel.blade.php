@@ -1,30 +1,30 @@
 <!-- Panel Server & Posisi Servis (Lapangan Mini) -->
-<div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
-    <div class="grid gap-4 md:grid-cols-2">
+<div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5">
+    <div class="grid gap-3 sm:grid-cols-2">
         <!-- Info Server -->
-        <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300">Server Aktif</span>
-                <span class="rounded-full bg-emerald-500 px-2.5 py-0.5 text-xs font-extrabold text-slate-950"
+        <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">Server Aktif</span>
+                <span class="rounded-full bg-emerald-500 px-2 py-0.5 text-[11px] font-extrabold text-slate-950"
                       x-text="state.server.service_side_label"></span>
             </div>
-            <div class="mt-2 text-xl font-bold text-white" x-text="state.server.player_name ?? '-'"></div>
-            <div class="mt-0.5 text-xs text-slate-300">
-                Tim <span x-text="state.server.team_side"></span> • Servis dari kotak <span class="font-semibold lowercase" x-text="state.server.service_side_label"></span>
-                <span x-text="(state.server.team_side === 'A' ? state.active_game.score_a : state.active_game.score_b) % 2 === 0 ? '(skor genap)' : '(skor ganjil)'"></span>
+            <div class="mt-1.5 text-lg font-bold text-white truncate" x-text="state.server.player_name ?? '-'"></div>
+            <div class="mt-0.5 text-[11px] text-slate-300">
+                Tim <span x-text="state.server.team_side"></span> • Kotak <span class="font-semibold lowercase" x-text="state.server.service_side_label"></span>
+                <span x-text="(state.server.team_side === 'A' ? state.active_game.score_a : state.active_game.score_b) % 2 === 0 ? '(genap)' : '(ganjil)'"></span>
             </div>
         </div>
 
         <!-- Info Receiver -->
-        <div class="rounded-xl border border-sky-500/30 bg-sky-500/10 p-4">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-sky-300">Receiver</span>
-                <span class="rounded-full bg-sky-400/20 px-2.5 py-0.5 text-xs font-extrabold text-sky-200 ring-1 ring-sky-400/40"
+        <div class="rounded-xl border border-sky-500/30 bg-sky-500/10 p-3.5">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-300">Receiver</span>
+                <span class="rounded-full bg-sky-400/20 px-2 py-0.5 text-[11px] font-extrabold text-sky-200 ring-1 ring-sky-400/40"
                       x-text="state.receiver.service_side_label"></span>
             </div>
-            <div class="mt-2 text-xl font-bold text-white" x-text="state.receiver.player_name ?? '-'"></div>
-            <div class="mt-0.5 text-xs text-slate-300">
-                Tim <span x-text="state.receiver.team_side"></span> • Menerima di kotak diagonal (<span class="font-semibold lowercase" x-text="state.receiver.service_side_label"></span>)
+            <div class="mt-1.5 text-lg font-bold text-white truncate" x-text="state.receiver.player_name ?? '-'"></div>
+            <div class="mt-0.5 text-[11px] text-slate-300">
+                Tim <span x-text="state.receiver.team_side"></span> • Diagonal (<span class="font-semibold lowercase" x-text="state.receiver.service_side_label"></span>)
             </div>
         </div>
     </div>

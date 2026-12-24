@@ -9,7 +9,7 @@
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-emerald-500 selection:text-white">
     <header class="border-b border-slate-800/80 bg-slate-900/70 backdrop-blur">
-        <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+        <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
             <a href="{{ route('matches.setup') }}" class="flex items-center gap-3 group">
                 <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 ring-1 ring-emerald-500/40 group-hover:bg-emerald-500/25 transition">
                     <svg class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -42,7 +42,7 @@
         </div>
     </header>
 
-    <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+    <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
         @yield('content')
     </main>
 </body>

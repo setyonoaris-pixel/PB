@@ -20,9 +20,15 @@ class ScoreboardFlowTest extends TestCase
             ->assertSee('Next')
             ->assertDontSee('3. Data Tim');
 
+        $this->get('/matches/setup/players?system=classic&match_type=single')
+            ->assertOk()
+            ->assertSee('3. Data Pemain')
+            ->assertDontSee('Nama Tim (opsional)');
+
         $this->get('/matches/setup/players?system=classic&match_type=double')
             ->assertOk()
             ->assertSee('3. Data Tim')
+            ->assertSee('Nama Tim (opsional)')
             ->assertSee('4. Server Pertama (Game 1)')
             ->assertSee('Sistem Lama (15 Poin)')
             ->assertSee('Ganda (2 vs 2)')
@@ -39,6 +45,8 @@ class ScoreboardFlowTest extends TestCase
         ]);
 
         $match = BadmintonMatch::firstOrFail();
+        $this->assertNull($match->teamA()->name);
+        $this->assertNull($match->teamB()->name);
         $response->assertRedirect(route('scoreboard.show', $match));
 
         $this->get(route('scoreboard.show', $match))

@@ -58,7 +58,7 @@
                 <!-- 3. Input Pemain -->
                 <div>
                     <label class="mb-2.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
-                        3. Data Tim &amp; Pemain
+                        {{ $matchType === 'double' ? '3. Data Tim & Pemain' : '3. Data Pemain' }}
                     </label>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <!-- Tim A -->
@@ -67,18 +67,24 @@
                                 <span class="text-sm font-bold text-emerald-400">TIM A</span>
                                 <span class="text-xs text-slate-500">Sisi A</span>
                             </div>
-                            <div>
-                                <label class="mb-1 block text-xs text-slate-400">Nama Tim (opsional)</label>
-                                <input type="text" name="team_a_name" value="{{ old('team_a_name') }}"
-                                       placeholder="Contoh: Garuda A"
-                                       class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none">
-                            </div>
+                            @if ($matchType === 'double')
+                                <div>
+                                    <label class="mb-1 block text-xs text-slate-400">Nama Tim (opsional)</label>
+                                    <input type="text" name="team_a_name" value="{{ old('team_a_name') }}"
+                                           placeholder="Contoh: Garuda A"
+                                           class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none">
+                                </div>
+                            @endif
                             <div>
                                 <label class="mb-1 block text-xs text-slate-400">
-                                    Pemain 1 @if($matchType === 'double') <span class="text-emerald-400">(Mulai di Kanan)</span> @endif
+                                    @if ($matchType === 'double')
+                                        Pemain 1 <span class="text-emerald-400">(Mulai di Kanan)</span>
+                                    @else
+                                        Nama Pemain
+                                    @endif
                                 </label>
                                 <input type="text" name="team_a_players[0]" value="{{ old('team_a_players.0') }}" required
-                                       placeholder="Nama pemain 1"
+                                       placeholder="{{ $matchType === 'double' ? 'Nama pemain 1' : 'Nama pemain' }}"
                                        class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none">
                             </div>
                             @if ($matchType === 'double')
@@ -99,18 +105,24 @@
                                 <span class="text-sm font-bold text-sky-400">TIM B</span>
                                 <span class="text-xs text-slate-500">Sisi B</span>
                             </div>
-                            <div>
-                                <label class="mb-1 block text-xs text-slate-400">Nama Tim (opsional)</label>
-                                <input type="text" name="team_b_name" value="{{ old('team_b_name') }}"
-                                       placeholder="Contoh: Rajawali B"
-                                       class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none">
-                            </div>
+                            @if ($matchType === 'double')
+                                <div>
+                                    <label class="mb-1 block text-xs text-slate-400">Nama Tim (opsional)</label>
+                                    <input type="text" name="team_b_name" value="{{ old('team_b_name') }}"
+                                           placeholder="Contoh: Rajawali B"
+                                           class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none">
+                                </div>
+                            @endif
                             <div>
                                 <label class="mb-1 block text-xs text-slate-400">
-                                    Pemain 1 @if($matchType === 'double') <span class="text-sky-400">(Mulai di Kanan)</span> @endif
+                                    @if ($matchType === 'double')
+                                        Pemain 1 <span class="text-sky-400">(Mulai di Kanan)</span>
+                                    @else
+                                        Nama Pemain
+                                    @endif
                                 </label>
                                 <input type="text" name="team_b_players[0]" value="{{ old('team_b_players.0') }}" required
-                                       placeholder="Nama pemain 1"
+                                       placeholder="{{ $matchType === 'double' ? 'Nama pemain 1' : 'Nama pemain' }}"
                                        class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none">
                             </div>
                             @if ($matchType === 'double')
