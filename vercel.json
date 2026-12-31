@@ -4,9 +4,9 @@
   "services": {
     "app": {
       "root": ".",
-      "entrypoint": "Dockerfile",
+      "framework": "container",
       "runtime": "container",
-      "framework": "other"
+      "entrypoint": "Dockerfile"
     }
   },
   "rewrites": [
