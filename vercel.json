@@ -1,12 +1,12 @@
 
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "container",
   "services": {
     "app": {
       "root": ".",
       "entrypoint": "Dockerfile",
-      "runtime": "container"
+      "runtime": "container",
+      "framework": "other"
     }
   },
   "rewrites": [
